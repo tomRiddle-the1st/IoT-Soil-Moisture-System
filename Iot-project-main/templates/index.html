@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart IoT Garden Monitor</title>
+    <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #1a202c;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-title h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .header-title .icon {
+            font-size: 2.5rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .crop-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f7fafc;
+            padding: 10px 15px;
+            border-radius: 10px;
+        }
+
+        .crop-selector label {
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .crop-selector select {
+            padding: 8px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            background: white;
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .card-icon {
+            font-size: 1.5rem;
+        }
+
+        /* Stats Cards */
+        .stat-card {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            color: #718096;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .stat-sublabel {
+            color: #a0aec0;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+
+        /* Alerts */
+        .alerts-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .alert-critical {
+            background: #fff5f5;
+            border-color: #fc8181;
+            color: #742a2a;
+        }
+
+        .alert-warning {
+            background: #fffaf0;
+            border-color: #f6ad55;
+            color: #7c2d12;
+        }
+
+        .alert-info {
+            background: #ebf8ff;
+            border-color: #63b3ed;
+            color: #2c5282;
+        }
+
+        .alert-success {
+            background: #f0fff4;
+            border-color: #68d391;
+            color: #22543d;
+        }
+
+        .alert-reminder {
+            background: #faf5ff;
+            border-color: #b794f4;
+            color: #44337a;
+        }
+
+        .alert-message {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .alert-detail {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+        }
+
+        tr:hover {
+            background: #f7fafc;
+        }
+
+        /* Charts */
+        .chart {
+            width: 100%;
+            height: 350px;
+            margin-top: 15px;
+        }
+
+        /* Loading */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Crop Info Panel */
+        .crop-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 15px;
+        }
+
+        .crop-info-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .crop-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .crop-info-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .crop-info-label {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .crop-info-value {
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin-top: 5px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .header-title h1 {
+                font-size: 1.5rem;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+        }
+
+        .btn-info {
+            background: #4299e1;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #3182ce;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <div class="header-title">
+                    <span class="icon">🌱</span>
+                    <div>
+                        <h1>Smart IoT Garden Monitor</h1>
+                        <p style="color: #718096; margin-top: 5px;">Real-time Agricultural Intelligence System</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <div class="crop-selector">
+                        <label for="cropType">Crop Type:</label>
+                        <select id="cropType" onchange="updateCropType()">
+                            <option value="houseplants">House Plants</option>
+                            <option value="vegetables">Vegetables</option>
+                            <option value="maize">Maize/Corn</option>
+                            <option value="lettuce">Leafy Greens</option>
+                            <option value="succulents">Succulents</option>
+                            <option value="herbs">Herbs</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="refreshData()">
+                        <span>🔄</span> Refresh Data
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Grid -->
+        <div class="grid">
+            <div class="card stat-card">
+                <div class="card-icon">💧</div>
+                <div class="stat-value" id="currentMoisture">--%</div>
+                <div class="stat-label">Current Moisture</div>
+                <div class="stat-sublabel" id="moistureStatus">Loading...</div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="card-icon">📊</div>
+                <div class="stat-value" id="avgMoisture24h">--%</div>
+                <div class="stat-label">24h Average</div>
+                <div class="stat-sublabel" id="optimalRange">Optimal: --</div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="card-icon">💦</div>
+                <div class="stat-value" id="waterUsed24h">--L</div>
+                <div class="stat-label">Water Used (24h)</div>
+                <div class="stat-sublabel" id="waterUsed7d">7 days: --L</div>
+            </div>
+
+            <div class="card stat-card">
+                <div class="card-icon">✅</div>
+                <div class="stat-value" id="optimalPercent">--%</div>
+                <div class="stat-label">Optimal Readings</div>
+                <div class="stat-sublabel" id="totalReadings">Total: --</div>
+            </div>
+        </div>
+
+        <!-- Alerts Section -->
+        <div class="card full-width">
+            <div class="card-header">
+                <h2 class="card-title">🚨 System Alerts & Notifications</h2>
+            </div>
+            <div class="alerts-container" id="alertsContainer">
+                <div class="loading"><div class="spinner"></div></div>
+            </div>
+            <div class="action-buttons">
+                <button class="btn btn-success" onclick="markFertilizerApplied()">
+                    🌾 Mark Fertilizer Applied
+                </button>
+                <button class="btn btn-info" onclick="markPesticideApplied()">
+                    🪲 Mark Pesticide Applied
+                </button>
+            </div>
+        </div>
+
+        <!-- Crop Information Panel -->
+        <div class="card full-width">
+            <div class="crop-info" id="cropInfoPanel">
+                <div class="crop-info-title">Current Crop Profile: <span id="cropName">-</span></div>
+                <p id="cropDescription" style="opacity: 0.9; margin-top: 5px;">-</p>
+                <div class="crop-info-grid">
+                    <div class="crop-info-item">
+                        <div class="crop-info-label">Optimal Range</div>
+                        <div class="crop-info-value" id="cropOptimalRange">-</div>
+                    </div>
+                    <div class="crop-info-item">
+                        <div class="crop-info-label">Critical Low</div>
+                        <div class="crop-info-value" id="cropCriticalLow">-</div>
+                    </div>
+                    <div class="crop-info-item">
+                        <div class="crop-info-label">Critical High</div>
+                        <div class="crop-info-value" id="cropCriticalHigh">-</div>
+                    </div>
+                    <div class="crop-info-item">
+                        <div class="crop-info-label">Water Rate</div>
+                        <div class="crop-info-value" id="cropWaterRate">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="grid">
+            <div class="card full-width">
+                <div class="card-header">
+                    <h2 class="card-title">📈 Soil Moisture Trend</h2>
+                    <span class="card-icon">💧</span>
+                </div>
+                <div class="chart" id="moistureChart"></div>
+            </div>
+
+            <div class="card full-width">
+                <div class="card-header">
+                    <h2 class="card-title">💦 Watering History</h2>
+                    <span class="card-icon">🚿</span>
+                </div>
+                <div class="chart" id="wateringChart"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">📊 Moisture Distribution</h2>
+                </div>
+                <div class="chart" id="distributionChart" style="height: 300px;"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">💧 Daily Water Usage</h2>
+                </div>
+                <div class="chart" id="dailyUsageChart" style="height: 300px;"></div>
+            </div>
+        </div>
+
+        <!-- Latest Readings Table -->
+        <div class="card full-width">
+            <div class="card-header">
+                <h2 class="card-title">📋 Latest Sensor Readings</h2>
+            </div>
+            <div class="table-container">
+                <table id="readingsTable">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Raw Value</th>
+                            <th>Moisture (%)</th>
+                            <th>Status</th>
+                            <th>Watering (min)</th>
+                            <th>Water (L)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="readingsTableBody">
+                        <tr><td colspan="6" style="text-align: center;">Loading data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentData = null;
+
+        // Load data on page load
+        window.addEventListener('load', function() {
+            refreshData();
+        });
+
+        async function refreshData() {
+            try {
+                const response = await fetch('/api/data');
+                currentData = await response.json();
+                
+                updateStatistics(currentData.statistics);
+                updateAlerts(currentData.alerts);
+                updateCropInfo(currentData.crop_profile);
+                updateCharts(currentData.charts);
+                updateReadingsTable(currentData.latest_readings);
+                
+                // Update crop selector
+                document.getElementById('cropType').value = currentData.settings.crop_type;
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                document.getElementById('alertsContainer').innerHTML = 
+                    '<div class="alert alert-critical"><div class="alert-message">Error loading data</div><div class="alert-detail">Please check your connection and try again.</div></div>';
+            }
+        }
+
+        function updateStatistics(stats) {
+            document.getElementById('currentMoisture').textContent = stats.current_moisture + '%';
+            document.getElementById('avgMoisture24h').textContent = stats.avg_moisture_24h + '%';
+            document.getElementById('waterUsed24h').textContent = stats.total_water_24h + 'L';
+            document.getElementById('optimalPercent').textContent = stats.optimal_readings_percent + '%';
+            
+            document.getElementById('moistureStatus').textContent = `Crop: ${stats.crop_name}`;
+            document.getElementById('optimalRange').textContent = `Optimal: ${stats.optimal_range}`;
+            document.getElementById('waterUsed7d').textContent = `7 days: ${stats.total_water_7d}L`;
+            document.getElementById('totalReadings').textContent = `Total: ${stats.readings_7d} readings`;
+        }
+
+        function updateAlerts(alerts) {
+            const container = document.getElementById('alertsContainer');
+            
+            if (alerts.length === 0) {
+                container.innerHTML = '<div class="alert alert-info"><div class="alert-message">No alerts at this time</div></div>';
+                return;
+            }
+
+            container.innerHTML = alerts.map(alert => `
+                <div class="alert alert-${alert.type}">
+                    <div class="alert-message">${alert.message}</div>
+                    <div class="alert-detail">${alert.detail}</div>
+                </div>
+            `).join('');
+        }
+
+        function updateCropInfo(profile) {
+            document.getElementById('cropName').textContent = profile.name;
+            document.getElementById('cropDescription').textContent = profile.description;
+            document.getElementById('cropOptimalRange').textContent = `${profile.optimal_min}-${profile.optimal_max}%`;
+            document.getElementById('cropCriticalLow').textContent = `<${profile.critical_low}%`;
+            document.getElementById('cropCriticalHigh').textContent = `>${profile.critical_high}%`;
+            document.getElementById('cropWaterRate').textContent = `${profile.water_rate}L/min`;
+        }
+
+        function updateCharts(charts) {
+            // Moisture Trend Chart
+            if (charts.moisture && charts.moisture.timestamps.length > 0) {
+                const moistureTrace = {
+                    x: charts.moisture.timestamps,
+                    y: charts.moisture.values,
+                    type: 'scatter',
+                    mode: 'lines+markers',
+                    name: 'Soil Moisture',
+                    line: {color: '#667eea', width: 3},
+                    marker: {size: 6}
+                };
+
+                const optimalMinTrace = {
+                    x: charts.moisture.timestamps,
+                    y: Array(charts.moisture.timestamps.length).fill(charts.moisture.optimal_min),
+                    type: 'scatter',
+                    mode: 'lines',
+                    name: 'Optimal Min',
+                    line: {color: '#48bb78', width: 2, dash: 'dash'}
+                };
+
+                const optimalMaxTrace = {
+                    x: charts.moisture.timestamps,
+                    y: Array(charts.moisture.timestamps.length).fill(charts.moisture.optimal_max),
+                    type: 'scatter',
+                    mode: 'lines',
+                    name: 'Optimal Max',
+                    line: {color: '#48bb78', width: 2, dash: 'dash'}
+                };
+
+                const layout = {
+                    title: '',
+                    xaxis: {title: 'Time'},
+                    yaxis: {title: 'Moisture (%)', range: [0, 100]},
+                    showlegend: true,
+                    hovermode: 'closest'
+                };
+
+                Plotly.newPlot('moistureChart', [moistureTrace, optimalMinTrace, optimalMaxTrace], layout, {responsive: true});
+            }
+
+            // Watering History Chart
+            if (charts.watering && charts.watering.timestamps.length > 0) {
+                const wateringTrace = {
+                    x: charts.watering.timestamps,
+                    y: charts.watering.minutes,
+                    type: 'bar',
+                    name: 'Duration (min)',
+                    marker: {color: '#4299e1'},
+                    text: charts.watering.liters.map(l => `${l}L`),
+                    textposition: 'outside'
+                };
+
+                const layout = {
+                    title: '',
+                    xaxis: {title: 'Time'},
+                    yaxis: {title: 'Watering Duration (minutes)'},
+                    showlegend: false
+                };
+
+                Plotly.newPlot('wateringChart', [wateringTrace], layout, {responsive: true});
+            }
+
+            // Moisture Distribution Pie Chart
+            if (charts.distribution) {
+                const labels = ['Critical Low', 'Low', 'Optimal', 'High', 'Critical High'];
+                const values = [
+                    charts.distribution.critical_low,
+                    charts.distribution.low,
+                    charts.distribution.optimal,
+                    charts.distribution.high,
+                    charts.distribution.critical_high
+                ];
+                const colors = ['#fc8181', '#f6ad55', '#48bb78', '#63b3ed', '#b794f4'];
+
+                const data = [{
+                    values: values,
+                    labels: labels,
+                    type: 'pie',
+                    marker: {colors: colors}
+                }];
+
+                const layout = {
+                    title: '',
+                    showlegend: true
+                };
+
+                Plotly.newPlot('distributionChart', data, layout, {responsive: true});
+            }
+
+            // Daily Water Usage Chart
+            if (charts.daily_usage && charts.daily_usage.dates.length > 0) {
+                const usageTrace = {
+                    x: charts.daily_usage.dates,
+                    y: charts.daily_usage.liters,
+                    type: 'bar',
+                    marker: {color: '#667eea'}
+                };
+
+                const layout = {
+                    title: '',
+                    xaxis: {title: 'Date'},
+                    yaxis: {title: 'Water Used (Liters)'},
+                    showlegend: false
+                };
+
+                Plotly.newPlot('dailyUsageChart', [usageTrace], layout, {responsive: true});
+            }
+        }
+
+        function updateReadingsTable(readings) {
+            const tbody = document.getElementById('readingsTableBody');
+            
+            if (readings.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center;">No readings available</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = readings.reverse().map(row => `
+                <tr>
+                    <td>${row.Timestamp}</td>
+                    <td>${row.Raw}</td>
+                    <td>${row.Percent}%</td>
+                    <td>${row.Status}</td>
+                    <td>${row.WateringMinutes || 0}</td>
+                    <td>${row.WateringLiters || 0}L</td>
+                </tr>
+            `).join('');
+        }
+
+        async function updateCropType() {
+            const cropType = document.getElementById('cropType').value;
+            
+            try {
+                const response = await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({crop_type: cropType})
+                });
+                
+                if (response.ok) {
+                    await refreshData();
+                }
+            } catch (error) {
+                console.error('Error updating crop type:', error);
+                alert('Failed to update crop type. Please try again.');
+            }
+        }
+
+        async function markFertilizerApplied() {
+            try {
+                const response = await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({fertilizer_applied: true})
+                });
+                
+                if (response.ok) {
+                    alert('✅ Fertilizer application recorded!');
+                    await refreshData();
+                }
+            } catch (error) {
+                console.error('Error marking fertilizer:', error);
+                alert('Failed to record fertilizer application.');
+            }
+        }
+
+        async function markPesticideApplied() {
+            try {
+                const response = await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({pesticide_applied: true})
+                });
+                
+                if (response.ok) {
+                    alert('✅ Pesticide application recorded!');
+                    await refreshData();
+                }
+            } catch (error) {
+                console.error('Error marking pesticide:', error);
+                alert('Failed to record pesticide application.');
+            }
+        }
+    </script>
+</body>
+</html>
